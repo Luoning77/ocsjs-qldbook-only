@@ -7,7 +7,7 @@ import {
 } from '@ocsjs/core';
 import { $message, h, $gm, $store, Project, Script, $modal, $ui, MessageElement, cors, $qsa } from 'easy-us';
 import type { AnswererWrapper } from '@ocsjs/core';
-import { CXProject, ICourseProject, IcveMoocProject, YKTProject, ZHSProject, ZJYProject } from '../index';
+import { QLDProject } from '../index';
 import { BackgroundProject } from './background';
 import { enableCopy } from '../utils';
 import { SearchInfosElement } from '../elements/search.infos';
@@ -290,7 +290,7 @@ export const CommonProject = Project.create({
 				},
 				// showIf 在 electron 中渲染时不需要判断 url ，默认显示
 				'work-when-no-job': {
-					showIf: () => ($gm.isInGMContext() ? CXProject.domainMatches(location.href) : true),
+					showIf: () => false,
 					defaultValue: false,
 					label: '强制答题（仅超星）',
 					attrs: {
@@ -300,13 +300,13 @@ export const CommonProject = Project.create({
 					}
 				},
 				'randomWork-choice': {
-					showIf: () => ($gm.isInGMContext() ? CXProject.domainMatches(location.href) : true),
+					showIf: () => false,
 					defaultValue: false,
 					label: '随机选择（仅超星）',
 					attrs: { type: 'checkbox', title: '题库搜索不到答案时，随机选择任意一个选项，仅支持超星章节测试' }
 				},
 				'randomWork-complete': {
-					showIf: () => ($gm.isInGMContext() ? CXProject.domainMatches(location.href) : true),
+					showIf: () => false,
 					defaultValue: false,
 					label: '随机填空（仅超星）',
 					attrs: { type: 'checkbox', title: '题库搜索不到答案时，随机填写以下任意一个文案，仅支持超星章节测试' }
@@ -315,10 +315,7 @@ export const CommonProject = Project.create({
 					defaultValue: ['不会', '不知道', '不清楚', '不懂', '不会写'].join('\n'),
 					label: '随机填空文案（仅超星）',
 					tag: 'textarea',
-					showIf: [
-						'common.settings.randomWork-complete',
-						(val) => val === true && ($gm.isInGMContext() ? CXProject.domainMatches(location.href) : true)
-					],
+					showIf: ['common.settings.randomWork-complete', () => false],
 					attrs: { title: '每行一个，随机填入', style: { minWidth: '200px', minHeight: '50px' } },
 					onload(el) {
 						el.provider.addEventListener('blur', () => {
@@ -576,41 +573,7 @@ export const CommonProject = Project.create({
 					},
 					// 获取当前运行的主脚本程序（自动学习、答题等主要程序）
 					getCurrentMainScript: () => {
-						return [
-							[CXProject.scripts.studyDispatcher, CXProject.scripts.study],
-							CXProject.scripts.work,
-							CXProject.scripts.autoRead,
-							CXProject.scripts.jfk,
-							ZHSProject.scripts['study-center'],
-							ZHSProject.scripts['work-center'],
-							ICourseProject.scripts['study-center'],
-							ICourseProject.scripts.work,
-							[ZJYProject.scripts.dispatcher, ZJYProject.scripts.study],
-							ZJYProject.scripts.work,
-							IcveMoocProject.scripts.study,
-							IcveMoocProject.scripts.work,
-							YKTProject.scripts.ai
-						]
-							.map((m) => {
-								const url = window.location.href;
-
-								const data = {
-									matches: Array.isArray(m) ? m[0].matches : m.matches,
-									target: Array.isArray(m) ? m[1] : m
-								};
-
-								if (
-									data.matches.some((regexp) => {
-										const r = Array.isArray(regexp) ? regexp[1] : regexp;
-										return typeof r === 'string' ? url.includes(r) : r.test(url);
-									})
-								) {
-									return data.target;
-								}
-
-								return undefined;
-							})
-							.find((m) => m !== undefined);
+						return location.href.includes('#/reader/') ? QLDProject.scripts.work : undefined;
 					}
 				};
 			},
@@ -941,9 +904,9 @@ export const CommonProject = Project.create({
 														'当前为动态答题模式（题目逐题加载，结果累积显示），不会自动清空搜索结果\n点击后清空搜索结果';
 													btn.onclick = () => {
 														this.methods.clearResults();
-														const { panel, header } = CXProject.scripts.work;
+														const { panel, header } = QLDProject.scripts.work;
 														if (panel && header) {
-															CXProject.scripts.work.onrender?.({ panel, header });
+															QLDProject.scripts.work.onrender?.({ panel, header });
 															CommonProject.scripts.workResults.onrender?.({ panel, header });
 														}
 													};
@@ -1246,30 +1209,16 @@ const createGuide = () => {
 		});
 	};
 
-	const gotoHome = h('button', { className: 'base-style-button-secondary' }, '🏡官网教程');
-	gotoHome.onclick = () => window.open('https://docs.ocsjs.com', '_blank');
-
-	const contactUs = h('button', { className: 'base-style-button-secondary' }, '🗨️交流群');
-	contactUs.onclick = () => window.open('https://docs.ocsjs.com/docs/about#交流方式', '_blank');
-
-	const changeLog = h('button', { className: 'base-style-button-secondary' }, '📄更新日志');
-	changeLog.onclick = () => BackgroundProject.scripts.update.methods.showChangelog();
-
-	const closeGuide = h('button', { className: 'base-style-button-secondary' }, '📄如何关闭脚本？');
-	closeGuide.onclick = () =>
-		window.open('https://docs.ocsjs.com/docs/script#%E5%85%B3%E9%97%AD%E8%84%9A%E6%9C%AC%E6%95%99%E7%A8%8B', '_blank');
+	const gotoHome = h('button', { className: 'base-style-button-secondary' }, '🌐打开青蓝云');
+	gotoHome.onclick = () => window.open('https://www.qldbook.com', '_blank');
 
 	return h('div', { className: 'user-guide' }, [
 		h('div', [
-			h('div', { style: { marginBottom: '4px', fontWeight: 'bold' } }, [
-				'✨兼容的网课平台：',
-				h('span', { className: 'secondary', style: { fontWeight: 'normal' } }, '（未适配的平台将无法运行，请等待适配）')
-			]),
-
+			h('div', { style: { marginBottom: '4px', fontWeight: 'bold' } }, '✨当前支持平台：'),
 			h(
 				'div',
 				{ style: { display: 'flex', flexWrap: 'wrap', gap: '4px', maxWidth: '400px' } },
-				[CXProject, ZHSProject, ZJYProject, IcveMoocProject, ICourseProject, YKTProject].map((project) => {
+				[QLDProject].map((project) => {
 					const btn = h('button', { className: 'base-style-button-secondary' }, [project.name]);
 					btn.onclick = () => {
 						showProjectDetails(project);
@@ -1280,10 +1229,7 @@ const createGuide = () => {
 		]),
 		h('div', { style: { margin: '12px 0px' } }, [
 			h('div', { style: { marginBottom: '8px', fontWeight: 'bold' } }, '🌐快捷访问：'),
-			gotoHome,
-			contactUs,
-			changeLog,
-			closeGuide
+			gotoHome
 		])
 	]);
 };
