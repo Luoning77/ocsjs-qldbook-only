@@ -152,3 +152,9 @@ tests/image/
 
 # husky 生成的钩子包装脚本（prepare 时自动重建）
 .husky/_
+
+# 构建产物（青蓝云专用版油猴脚本）
+release/
+
+# macOS 目录元数据
+.DS_Store
