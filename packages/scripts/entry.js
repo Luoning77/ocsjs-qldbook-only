@@ -19,8 +19,8 @@ if (
 	].some((api) => typeof Reflect.get(globalThis, api) === 'undefined')
 ) {
 	const open = confirm(
-		`OCS网课脚本不支持当前的脚本管理器（${GM_info.scriptHandler}）。` +
-			'请前往 https://docs.ocsjs.com/docs/script 下载指定的脚本管理器，例如 “Scriptcat 脚本猫” 或者 “Tampermonkey 油猴”'
+		`青蓝云学习助手不支持当前的脚本管理器（${GM_info.scriptHandler}）。` +
+			'请安装“Scriptcat 脚本猫”或者“Tampermonkey 油猴”后重新导入脚本。'
 	);
 
 	if (open) {
@@ -46,10 +46,10 @@ const infos = GM_info;
 			renderScript: RenderScript,
 			styles: [STYLE],
 			defaultPanelName: CommonProject.scripts.guide.namespace,
-			title: `${logoSvg} OCS <span style="font-size: 12px; color: #969696;">v${infos.script.version}</span>`,
+			title: `${logoSvg} 青蓝云学习助手 <span style="font-size: 12px; color: #969696;">v${infos.script.version}</span>`,
 			edgeIcon: logoSvg,
 			edgeIconVersion: infos.script.version
 		},
-		updatePage: 'https://docs.ocsjs.com/docs/update'
+		updatePage: ''
 	});
 })();

@@ -3,7 +3,8 @@
 const { series } = require('gulp');
 const del = require('del');
 const util = require('util');
-const { version } = require('../package.json');
+const { createVersion } = require('./version');
+const version = createVersion();
 /** @type {(...args: any[])=> Promise<void>} */
 const execOut = util.promisify(require('./utils').execOut);
 const { createUserScript, createMetaFile } = require('../packages/utils');
@@ -52,10 +53,8 @@ function loadDistOcs() {
 
 /** @return {import('../packages/utils').CreateOptions} */
 function createOptions(ocs) {
-	const { CXProject, ZHSProject, ZJYProject, IcveMoocProject, ICourseProject, YKTProject } = ocs;
-	const projectList = [CXProject, ZHSProject, ZJYProject, IcveMoocProject, ICourseProject, YKTProject]
-		.map((s) => `【${s.name}】`)
-		.join(' ');
+	const { QLDProject } = ocs;
+	const projectList = `【${QLDProject.name}】`;
 
 	const matchMetadata = Array.from(
 		new Set(
@@ -94,18 +93,18 @@ function createOptions(ocs) {
 			gap: '\t'.repeat(4)
 		},
 		metadata: {
-			name: 'OCS 网课助手',
+			name: '青蓝云学习助手',
 			version: version,
 			description: [
-				'OCS(online-course-script) 网课助手，官网 https://docs.ocsjs.com ，专注于帮助大学生从网课中释放出来',
-				'让自己的时间把握在自己的手中，拥有人性化的操作页面，流畅的步骤提示，支持 ',
+				'基于 OCS 的青蓝云数字教材专用油猴脚本。',
+				'支持',
 				projectList,
-				'等网课的学习，作业。具体的功能请查看脚本悬浮窗中的教程页面。'
+				'作业、自测、考试汇总与客观题自动填充，答题后需人工检查并提交。'
 			].join(' '),
 			author: 'enncy',
 			license: 'MIT',
-			namespace: 'https://enncy.cn',
-			homepage: 'https://docs.ocsjs.com',
+			namespace: 'local.qldbook.helper',
+			homepage: 'https://www.qldbook.com',
 			source: 'https://github.com/ocsjs/ocsjs',
 			icon: 'https://cdn.ocsjs.com/logo.png',
 			connect: [
@@ -140,7 +139,7 @@ function createOptions(ocs) {
 			antifeature: 'payment'
 		},
 		entry: path.join(__dirname, '../packages/scripts/entry.js'),
-		dist: path.join(__dirname, distPath, 'ocs.user.js')
+		dist: path.join(__dirname, distPath, 'qldbook.user.js')
 	};
 }
 
@@ -162,7 +161,7 @@ async function createDevUserScript() {
 	devOpts.metadata.require = ['file:///' + path.join(distResolvedPath, 'index.js')];
 	devOpts.metadata.resource = [`STYLE file:///${CSS_PATH}`];
 	devOpts.entry = path.join(__dirname, '../packages/scripts/entry.dev.js');
-	devOpts.dist = path.join(distResolvedPath, 'ocs.dev.user.js');
+	devOpts.dist = path.join(distResolvedPath, 'qldbook.dev.user.js');
 	/** 导出样式文件 */
 	fs.copyFileSync(CSS_PATH, path.join(distResolvedPath, 'style.css'));
 	console.log('createUserScript: ', devOpts.metadata.name, devOpts.dist);
@@ -184,23 +183,16 @@ async function createUserJs() {
 	const officialOpts = createOptions(ocs);
 	console.log('CreateUserScript: ', officialOpts.metadata.name, officialOpts.dist);
 	await createUserScript(officialOpts);
-	console.log('createMetaFile: ', path.join(distResolvedPath, 'ocs.meta.js'));
-	await createMetaFile({ dist: officialOpts.dist, metaDist: path.join(distResolvedPath, 'ocs.meta.js') });
-
-	/** 创建调试脚本 */
-	await createDevUserScript();
-
-	/** 创建全Connect域名通用脚本 */
-	const commonOpts = createOptions(ocs);
-	commonOpts.metadata.name = commonOpts.metadata.name + ' - 全域名通用版';
-	const connect = Array.isArray(commonOpts.metadata.connect) ? commonOpts.metadata.connect : [];
-	connect.push('*');
-	commonOpts.metadata.connect = connect;
-	commonOpts.entry = path.join(__dirname, '../packages/scripts/entry.common.js');
-	commonOpts.dist = path.join(distResolvedPath, 'ocs.common.user.js');
-
-	console.log('createUserScript: ', commonOpts.metadata.name, commonOpts.dist);
-	await createUserScript(commonOpts);
+	console.log('createMetaFile: ', path.join(distResolvedPath, 'qldbook.meta.js'));
+	await createMetaFile({ dist: officialOpts.dist, metaDist: path.join(distResolvedPath, 'qldbook.meta.js') });
+	await del(
+		[
+			path.join(distResolvedPath, 'core.js'),
+			path.join(distResolvedPath, 'index.js'),
+			path.join(distResolvedPath, 'index.js.map')
+		],
+		{ force: true }
+	);
 }
 
 exports.createDevUserScript = createDevUserScript;
